@@ -1,0 +1,75 @@
+from __future__ import annotations
+
+from pathlib import Path
+from typing import List, Sequence
+
+from .dependency import extract_dependencies
+from .file_scanner import FileScanner
+from .graph import RepositoryGraph
+from .metrics import compute_metrics_for_file
+from .models import AnalysisResult, ParseError, RepositoryMetadata
+from .parser import parse_file
+from .repository import Repository
+
+
+class Analyzer:
+    def __init__(self, ignored_directories: Sequence[str] | None = None) -> None:
+        self.scanner = FileScanner(ignored_directories=ignored_directories)
+
+    def analyze_repository(self, repository_path: str) -> AnalysisResult:
+        repo = Repository(repository_path)
+        if not repo.exists:
+            raise FileNotFoundError(f"Repository path does not exist: {repository_path}")
+        if not repo.is_directory:
+            raise NotADirectoryError(f"Repository path is not a directory: {repository_path}")
+
+        metadata = repo.metadata()
+        files = self.scanner.scan_repository(str(repo.resolved_path))
+        metadata.files_count = len(files)
+        metadata.source_files_count = len(files)
+
+        parse_results = []
+        warnings: List[str] = []
+        parsing_errors: List[ParseError] = []
+        dependency_list = []
+        metrics = []
+
+        for file_info in files:
+            try:
+                parse_result = parse_file(file_info.path)
+            except Exception as exc:  # pragma: no cover - safety net
+                parse_result = None
+                parsing_errors.append(ParseError(message=str(exc), source_file=file_info.path))
+                warnings.append(f"Failed to parse {file_info.relative_path}: {exc}")
+
+            if parse_result is None:
+                continue
+
+            parse_results.append(parse_result)
+            if parse_result.errors:
+                parsing_errors.extend(parse_result.errors)
+                for error in parse_result.errors:
+                    warnings.append(f"{error.source_file or file_info.path}: {error.message}")
+
+            dependencies = extract_dependencies(file_info.path, parse_result, repo.resolved_path)
+            dependency_list.extend(dependencies)
+            metrics.append(compute_metrics_for_file(file_info.path, parse_result))
+
+        graph = RepositoryGraph().build(dependency_list)
+
+        result = AnalysisResult(
+            repository=str(repo.resolved_path),
+            metadata=metadata,
+            files=files,
+            parse_results=parse_results,
+            graph=graph,
+            metrics=metrics,
+            warnings=warnings,
+            errors=[],
+            parsing_errors=parsing_errors,
+        )
+
+        return result
+
+    def analyze(self, repository_path: str) -> AnalysisResult:
+        return self.analyze_repository(repository_path)
