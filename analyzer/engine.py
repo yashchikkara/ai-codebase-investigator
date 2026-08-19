@@ -12,6 +12,7 @@ from .metrics import compute_metrics_for_file
 from .models import AnalysisResult, ParseError, RepositoryMetadata
 from .parser import parse_file
 from .repository import Repository
+from .risk import analyze_risk
 
 
 class Analyzer:
@@ -81,6 +82,7 @@ class Analyzer:
             result.git_history = history
             result.warnings.extend(history.warnings)
         result.features = extract_features(result)
+        result.risk = analyze_risk(result.features)
 
         return result
 

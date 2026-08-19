@@ -50,6 +50,13 @@ def main(argv: list[str] | None = None) -> int:
     print(f"Dependencies: {result.graph.edge_count}")
     print(f"Graph nodes: {result.graph.node_count}")
     print(f"Parsing errors: {len(result.parsing_errors)}")
+    if result.risk is not None:
+        print(f"Repository Risk: {result.risk.repository_risk_level} ({result.risk.repository_risk_score:.1f})")
+        print("Top Risky Files:")
+        for index, file_risk in enumerate(result.risk.files[:5], start=1):
+            print(f"{index}. {file_risk.path} - {file_risk.risk_score:.1f} - {file_risk.risk_level}")
+            for reason in file_risk.reasons[:3]:
+                print(f"   - {reason}")
     if result.warnings:
         print("Warnings:")
         for warning in result.warnings[:10]:

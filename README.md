@@ -68,6 +68,10 @@ V0.3 extends feature extraction with one shared read-only Git history scan:
 
 Analysis Result -> Git History -> Evolution Features
 
+V0.4 adds explainable deterministic risk intelligence:
+
+Feature Vectors -> Risk Factors -> File Risk -> Hotspots -> Repository Risk
+
 This design supports future ML, agentic, and LLM-assisted layers without rewriting the data model.
 
 ## Installation
@@ -115,6 +119,34 @@ The JSON payload includes top-level `features` and `git_history` objects:
 When Git history is unavailable, `git_history.available` is `false` and Git-derived feature values remain `null` where appropriate.
 
 These feature vectors are stable, deterministic, and designed to be consumed directly by future risk-scoring or ML layers.
+
+## Current V0.4 capabilities
+
+V0.4 converts the existing static and Git-history feature vectors into bounded, explainable risk indicators. It does not train an ML model and does not use an LLM.
+
+Risk factors include:
+
+- cyclomatic complexity and maximum nesting depth
+- lines of code
+- dependencies, dependents, and graph centrality
+- historical churn, recent churn, and change frequency when Git history is available
+
+Raw values use interpretable caps and logarithmic scaling for LOC and churn. This prevents large numeric values from dominating the score, while still allowing a single complex file or a one-file repository to receive a meaningful result. Missing Git values are omitted and the available factor weights are renormalized.
+
+File scores range from 0 to 100 with explicit levels:
+
+- `LOW`: below 25
+- `MEDIUM`: 25 to below 50
+- `HIGH`: 50 to below 75
+- `CRITICAL`: 75 and above
+
+Each file risk contains normalized factor values, score contributions, and factor-specific reasons such as high recent churn, deep nesting, many dependents, or high complexity.
+
+Hotspots combine complexity, evolution activity, and dependency importance. Files may be classified as `stable`, `complex`, `volatile`, `dependency-critical`, or `maintenance-hotspot`. A maintenance hotspot requires both a substantial combined score and at least two strong signal groups, so stable complex files are distinguishable from frequently changing complex files.
+
+Repository risk combines average file risk, the 90th-percentile file risk, and the proportion of maintenance hotspots. This limits the influence of one extreme file while still exposing a risky tail and broad hotspot burden.
+
+Human-readable output includes a concise repository risk summary and the top risky files. JSON output includes a top-level `risk` object with file explanations and repository counts.
 
 ## Supported languages
 
@@ -179,19 +211,23 @@ Build deterministic feature vectors from static analysis results. This phase is 
 
 This phase is implemented. It adds read-only Git metadata analysis for churn, age, contributors, and hotspot features.
 
-### V0.4: ML-based code risk prediction
+### V0.4: Explainable deterministic risk intelligence
+
+This phase is implemented. It adds bounded file risk scores, factor-level explanations, hotspot categories, and repository risk summaries. It does not train an ML model.
+
+### V0.5: ML-based code risk prediction
 
 Use the structured static and historical feature vectors for ML-based code risk prediction. Model training is not implemented yet.
 
-### V0.5: Agentic investigation
+### V0.6: Agentic investigation
 
 Add workflow-based investigation of suspicious files, dependency chains, and likely root-cause areas.
 
-### V0.6: LLM-assisted explanations
+### V0.7: LLM-assisted explanations
 
 Provide structured explanations for high-risk or complex modules using LLM-powered summarization layered on top of deterministic repository analysis.
 
-### V0.7: Web dashboard
+### V0.8: Web dashboard
 
 Expose the structured investigation results in a web-based interface for browsing repositories and findings.
 

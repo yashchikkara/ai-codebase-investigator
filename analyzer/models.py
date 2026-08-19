@@ -517,6 +517,70 @@ class FeatureSet:
 
 
 @dataclass
+class RiskFactor:
+    name: str
+    value: float
+    contribution: float
+    explanation: str
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "name": self.name,
+            "value": self.value,
+            "contribution": self.contribution,
+            "explanation": self.explanation,
+        }
+
+
+@dataclass
+class FileRisk:
+    path: str
+    risk_score: float
+    risk_level: str
+    hotspot_score: float
+    hotspot_category: str
+    factors: List[RiskFactor] = field(default_factory=list)
+    reasons: List[str] = field(default_factory=list)
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "path": self.path,
+            "risk_score": self.risk_score,
+            "risk_level": self.risk_level,
+            "hotspot_score": self.hotspot_score,
+            "hotspot_category": self.hotspot_category,
+            "factors": [factor.to_dict() for factor in self.factors],
+            "reasons": self.reasons,
+        }
+
+
+@dataclass
+class RiskAnalysis:
+    schema_version: str
+    files: List[FileRisk] = field(default_factory=list)
+    repository_risk_score: float = 0.0
+    repository_risk_level: str = "LOW"
+    analyzed_file_count: int = 0
+    high_risk_file_count: int = 0
+    critical_file_count: int = 0
+    hotspot_count: int = 0
+    top_risk_files: List[str] = field(default_factory=list)
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "schema_version": self.schema_version,
+            "files": [file_risk.to_dict() for file_risk in self.files],
+            "repository_risk_score": self.repository_risk_score,
+            "repository_risk_level": self.repository_risk_level,
+            "analyzed_file_count": self.analyzed_file_count,
+            "high_risk_file_count": self.high_risk_file_count,
+            "critical_file_count": self.critical_file_count,
+            "hotspot_count": self.hotspot_count,
+            "top_risk_files": self.top_risk_files,
+        }
+
+
+@dataclass
 class AnalysisResult:
     repository: str
     metadata: RepositoryMetadata
@@ -529,6 +593,7 @@ class AnalysisResult:
     parsing_errors: List[ParseError] = field(default_factory=list)
     features: Optional[FeatureSet] = None
     git_history: Optional[GitHistoryResult] = None
+    risk: Optional[RiskAnalysis] = None
 
     @property
     def file_count(self) -> int:
@@ -572,6 +637,7 @@ class AnalysisResult:
             "metrics": [item.to_dict() for item in self.metrics],
             "features": self.features.to_dict() if self.features is not None else None,
             "git_history": self.git_history.to_dict() if self.git_history is not None else None,
+            "risk": self.risk.to_dict() if self.risk is not None else None,
             "warnings": self.warnings,
             "errors": self.errors,
             "parsing_errors": [item.to_dict() for item in self.parsing_errors],
