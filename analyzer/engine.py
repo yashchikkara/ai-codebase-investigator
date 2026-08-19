@@ -5,6 +5,7 @@ from typing import List, Sequence
 
 from .dependency import extract_dependencies
 from .features import extract_features
+from .git_history import DEFAULT_RECENT_DAYS, GitHistoryAnalyzer
 from .file_scanner import FileScanner
 from .graph import RepositoryGraph
 from .metrics import compute_metrics_for_file
@@ -14,8 +15,10 @@ from .repository import Repository
 
 
 class Analyzer:
-    def __init__(self, ignored_directories: Sequence[str] | None = None) -> None:
+    def __init__(self, ignored_directories: Sequence[str] | None = None, with_history: bool = True, recent_days: int = DEFAULT_RECENT_DAYS) -> None:
         self.scanner = FileScanner(ignored_directories=ignored_directories)
+        self.with_history = with_history
+        self.recent_days = recent_days
 
     def analyze_repository(self, repository_path: str) -> AnalysisResult:
         repo = Repository(repository_path)
@@ -69,6 +72,14 @@ class Analyzer:
             errors=[],
             parsing_errors=parsing_errors,
         )
+        if self.with_history:
+            history = GitHistoryAnalyzer().analyze(
+                str(repo.resolved_path),
+                [file_info.relative_path for file_info in files],
+                recent_days=self.recent_days,
+            )
+            result.git_history = history
+            result.warnings.extend(history.warnings)
         result.features = extract_features(result)
 
         return result

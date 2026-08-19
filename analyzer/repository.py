@@ -24,10 +24,8 @@ class Repository:
         if not self.is_directory:
             raise NotADirectoryError(f"Repository path is not a directory: {self.path}")
 
-        git_root = None
-        is_git_repo = (self.resolved_path / ".git").exists()
-        if is_git_repo:
-            git_root = str(self.resolved_path)
+        git_root = self.git_root_for()
+        is_git_repo = git_root is not None
 
         return RepositoryMetadata(
             path=str(self.resolved_path),

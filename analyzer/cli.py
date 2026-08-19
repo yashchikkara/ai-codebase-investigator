@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 
 from .engine import Analyzer
+from .git_history import DEFAULT_RECENT_DAYS
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -12,6 +13,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("repository_path", help="Path to the repository to analyze")
     parser.add_argument("--json", action="store_true", help="Output analysis results as JSON")
     parser.add_argument("--output", help="Write JSON output to a file")
+    parser.add_argument("--with-history", action="store_true", help="Include read-only Git history features")
+    parser.add_argument("--no-git", action="store_true", help="Disable read-only Git history analysis")
+    parser.add_argument("--recent-days", type=int, default=DEFAULT_RECENT_DAYS, help="Recent Git history window in days")
     return parser
 
 
@@ -20,7 +24,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     try:
-        result = Analyzer().analyze_repository(args.repository_path)
+        result = Analyzer(with_history=not args.no_git, recent_days=args.recent_days).analyze_repository(args.repository_path)
     except (FileNotFoundError, NotADirectoryError) as exc:
         print(f"Error: {exc}")
         return 2

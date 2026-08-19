@@ -19,8 +19,9 @@ from .models import (
     RepositoryFeatureVector,
     SymbolFeatureVector,
 )
+from .git_history import GitFileHistory
 
-FEATURE_SCHEMA_VERSION = "0.2"
+FEATURE_SCHEMA_VERSION = "0.3"
 
 CONFIG_FILE_NAMES = {
     ".env",
@@ -88,6 +89,7 @@ def extract_features(result: AnalysisResult) -> FeatureSet:
             betweenness_centrality=betweenness_centrality,
             all_edges=result.graph.edges,
             repository_root=repository_root,
+            git_history=(result.git_history.files.get(file_info.relative_path) if result.git_history else None),
         )
         for file_info in result.files
     ]
@@ -129,9 +131,14 @@ def _build_repository_features(result: AnalysisResult, file_features: List[FileF
         graph_edge_count=result.graph.edge_count,
         average_file_complexity=average_complexity,
         max_file_complexity=max(complexities, default=0),
-        git_history_available=False,
-        git_commit_count=None,
-        git_contributor_count=None,
+        git_history_available=result.git_history is not None and result.git_history.available,
+        git_commit_count=sum(item.commit_count for item in (result.git_history.files.values() if result.git_history else [])) if result.git_history and result.git_history.available else None,
+        git_recent_commit_count=sum(item.recent_commit_count for item in (result.git_history.files.values() if result.git_history else [])) if result.git_history and result.git_history.available else None,
+        git_contributor_count=result.git_history.contributor_count if result.git_history and result.git_history.available else None,
+        git_lines_added=sum(item.lines_added for item in (result.git_history.files.values() if result.git_history else [])) if result.git_history and result.git_history.available else None,
+        git_lines_deleted=sum(item.lines_deleted for item in (result.git_history.files.values() if result.git_history else [])) if result.git_history and result.git_history.available else None,
+        git_churn=sum(item.churn for item in (result.git_history.files.values() if result.git_history else [])) if result.git_history and result.git_history.available else None,
+        git_recent_churn=sum(item.recent_churn for item in (result.git_history.files.values() if result.git_history else [])) if result.git_history and result.git_history.available else None,
     )
 
 
@@ -144,6 +151,7 @@ def _build_file_features(
     betweenness_centrality: Dict[str, float],
     all_edges: Iterable[Dependency],
     repository_root: Path,
+    git_history: Optional[GitFileHistory] = None,
 ) -> FileFeatureVector:
     relative_path = file_info.relative_path
     outgoing_edges = [_edge for _edge in all_edges if _edge_source_matches(_edge, file_info, repository_root)]
@@ -185,6 +193,22 @@ def _build_file_features(
         if function_count
         else 0.0,
         dependency_density=round(dependency_count / lines_of_code, 6) if lines_of_code else 0.0,
+        git_history_available=git_history is not None,
+        git_commit_count=git_history.commit_count if git_history else None,
+        git_recent_commit_count=git_history.recent_commit_count if git_history else None,
+        git_change_count=git_history.churn if git_history else None,
+        git_recent_change_count=git_history.recent_commit_count if git_history else None,
+        git_author_count=git_history.author_count if git_history else None,
+        git_lines_added=git_history.lines_added if git_history else None,
+        git_lines_deleted=git_history.lines_deleted if git_history else None,
+        git_churn=git_history.churn if git_history else None,
+        git_recent_churn=git_history.recent_churn if git_history else None,
+        git_last_modified=git_history.last_modified if git_history else None,
+        git_file_age_days=git_history.file_age_days if git_history else None,
+        git_days_since_last_change=git_history.days_since_last_change if git_history else None,
+        git_change_frequency=git_history.change_frequency if git_history else None,
+        git_rename_history=git_history.rename_history if git_history else None,
+        git_historical_hotspot_score=git_history.historical_hotspot_score if git_history else None,
     )
 
 

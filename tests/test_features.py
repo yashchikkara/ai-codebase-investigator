@@ -38,7 +38,7 @@ def test_analyzer_extracts_repository_file_and_symbol_features(tmp_path):
     features = result.features
 
     assert features is not None
-    assert features.schema_version == "0.2"
+    assert features.schema_version == "0.3"
     assert features.repository.total_files == result.file_count
     assert features.repository.total_source_files == result.metadata.source_files_count
     assert features.repository.total_lines_of_code > 0

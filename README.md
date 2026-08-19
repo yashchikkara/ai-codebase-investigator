@@ -37,7 +37,22 @@ Feature extraction currently provides:
 - graph degree, in-degree, out-degree, and centrality features for internal dependencies
 - symbol density, complexity per function, and dependency density
 - deterministic file role indicators for tests, generated files, configuration files, and likely entry points
-- explicit Git-history placeholder fields set to `null` until V0.3 history analysis exists
+- explicit nullable evolution fields ready for Git history data
+
+## Current V0.3 capabilities
+
+V0.3 adds an optional, read-only Git history and repository evolution layer. It uses GitPython to inspect commit metadata without checking out branches, modifying the repository, running hooks, or executing analyzed code.
+
+Per-file history features include:
+
+- commit count and recent commit count
+- author count
+- lines added, lines deleted, total churn, and recent churn
+- last modified and first known commit timestamps
+- approximate file age and days since last change
+- change frequency and a deterministic historical hotspot score
+
+When a repository is not Git-controlled, history remains unavailable and the static analysis continues with nullable Git feature fields. A Git repository with no commits is handled gracefully with zero-valued history records.
 
 ## Architecture
 
@@ -48,6 +63,10 @@ Repository -> Repository Loader -> File Scanner -> Language Detection -> Source 
 V0.2 extends the pipeline with feature extraction:
 
 Analysis Result -> Feature Extraction -> Repository/File/Symbol Feature Vectors
+
+V0.3 extends feature extraction with one shared read-only Git history scan:
+
+Analysis Result -> Git History -> Evolution Features
 
 This design supports future ML, agentic, and LLM-assisted layers without rewriting the data model.
 
@@ -69,6 +88,7 @@ suite from a fresh clone.
 python -m analyzer .
 python -m analyzer . --json
 python -m analyzer . --output analysis.json
+python -m analyzer . --json --no-git
 ```
 
 ## CLI examples
@@ -77,18 +97,22 @@ python -m analyzer . --output analysis.json
 python -m analyzer .
 python -m analyzer C:/path/to/project --json
 python -m analyzer . --output report.json
+python -m analyzer . --json --no-git
 ```
 
 ## JSON output
 
 The CLI can emit JSON-serializable analysis result data. This is intended for downstream ML, agentic, or dashboard tooling.
 
-The JSON payload includes a top-level `features` object:
+The JSON payload includes top-level `features` and `git_history` objects:
 
 - `features.schema_version`
 - `features.repository`
 - `features.files`
 - `features.symbols`
+- `git_history.files`
+
+When Git history is unavailable, `git_history.available` is `false` and Git-derived feature values remain `null` where appropriate.
 
 These feature vectors are stable, deterministic, and designed to be consumed directly by future risk-scoring or ML layers.
 
@@ -151,13 +175,13 @@ pytest
 
 Build deterministic feature vectors from static analysis results. This phase is implemented without model training.
 
-### V0.3: Git history analysis
+### V0.3: Git history / repository evolution features
 
-Add optional safe Git metadata analysis for churn, age, contributors, and hotspot features.
+This phase is implemented. It adds read-only Git metadata analysis for churn, age, contributors, and hotspot features.
 
-### V0.4: Baseline code risk scoring
+### V0.4: ML-based code risk prediction
 
-Use the structured analysis output and feature vectors to produce deterministic, explainable risk scores before introducing ML.
+Use the structured static and historical feature vectors for ML-based code risk prediction. Model training is not implemented yet.
 
 ### V0.5: Agentic investigation
 

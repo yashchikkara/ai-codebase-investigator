@@ -257,6 +257,66 @@ class FileMetrics:
 
 
 @dataclass
+class GitFileHistory:
+    """Read-only, per-file facts derived from Git commit history."""
+
+    commit_count: int = 0
+    recent_commit_count: int = 0
+    lines_added: int = 0
+    lines_deleted: int = 0
+    churn: int = 0
+    author_count: int = 0
+    last_modified: Optional[str] = None
+    first_commit: Optional[str] = None
+    file_age_days: Optional[int] = None
+    days_since_last_change: Optional[int] = None
+    change_frequency: float = 0.0
+    recent_churn: int = 0
+    rename_history: bool = False
+    historical_hotspot_score: float = 0.0
+    authors: List[str] = field(default_factory=list)
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "commit_count": self.commit_count,
+            "recent_commit_count": self.recent_commit_count,
+            "lines_added": self.lines_added,
+            "lines_deleted": self.lines_deleted,
+            "churn": self.churn,
+            "author_count": self.author_count,
+            "last_modified": self.last_modified,
+            "first_commit": self.first_commit,
+            "file_age_days": self.file_age_days,
+            "days_since_last_change": self.days_since_last_change,
+            "change_frequency": self.change_frequency,
+            "recent_churn": self.recent_churn,
+            "rename_history": self.rename_history,
+            "historical_hotspot_score": self.historical_hotspot_score,
+            "authors": self.authors,
+        }
+
+
+@dataclass
+class GitHistoryResult:
+    """Repository-level result for one read-only Git history scan."""
+
+    available: bool
+    recent_days: int
+    files: Dict[str, GitFileHistory] = field(default_factory=dict)
+    warnings: List[str] = field(default_factory=list)
+    contributor_count: int = 0
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "available": self.available,
+            "recent_days": self.recent_days,
+            "files": {path: history.to_dict() for path, history in sorted(self.files.items())},
+            "warnings": self.warnings,
+            "contributor_count": self.contributor_count,
+        }
+
+
+@dataclass
 class RepositoryFeatureVector:
     repository: str
     total_files: int = 0
@@ -276,7 +336,12 @@ class RepositoryFeatureVector:
     max_file_complexity: int = 0
     git_history_available: bool = False
     git_commit_count: Optional[int] = None
+    git_recent_commit_count: Optional[int] = None
     git_contributor_count: Optional[int] = None
+    git_lines_added: Optional[int] = None
+    git_lines_deleted: Optional[int] = None
+    git_churn: Optional[int] = None
+    git_recent_churn: Optional[int] = None
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -298,7 +363,12 @@ class RepositoryFeatureVector:
             "max_file_complexity": self.max_file_complexity,
             "git_history_available": self.git_history_available,
             "git_commit_count": self.git_commit_count,
+            "git_recent_commit_count": self.git_recent_commit_count,
             "git_contributor_count": self.git_contributor_count,
+            "git_lines_added": self.git_lines_added,
+            "git_lines_deleted": self.git_lines_deleted,
+            "git_churn": self.git_churn,
+            "git_recent_churn": self.git_recent_churn,
         }
 
 
@@ -334,11 +404,20 @@ class FileFeatureVector:
     dependency_density: float = 0.0
     git_history_available: bool = False
     git_commit_count: Optional[int] = None
+    git_recent_commit_count: Optional[int] = None
     git_change_count: Optional[int] = None
     git_recent_change_count: Optional[int] = None
     git_author_count: Optional[int] = None
     git_lines_added: Optional[int] = None
     git_lines_deleted: Optional[int] = None
+    git_churn: Optional[int] = None
+    git_recent_churn: Optional[int] = None
+    git_last_modified: Optional[str] = None
+    git_file_age_days: Optional[int] = None
+    git_days_since_last_change: Optional[int] = None
+    git_change_frequency: Optional[float] = None
+    git_rename_history: Optional[bool] = None
+    git_historical_hotspot_score: Optional[float] = None
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -372,11 +451,20 @@ class FileFeatureVector:
             "dependency_density": self.dependency_density,
             "git_history_available": self.git_history_available,
             "git_commit_count": self.git_commit_count,
+            "git_recent_commit_count": self.git_recent_commit_count,
             "git_change_count": self.git_change_count,
             "git_recent_change_count": self.git_recent_change_count,
             "git_author_count": self.git_author_count,
             "git_lines_added": self.git_lines_added,
             "git_lines_deleted": self.git_lines_deleted,
+            "git_churn": self.git_churn,
+            "git_recent_churn": self.git_recent_churn,
+            "git_last_modified": self.git_last_modified,
+            "git_file_age_days": self.git_file_age_days,
+            "git_days_since_last_change": self.git_days_since_last_change,
+            "git_change_frequency": self.git_change_frequency,
+            "git_rename_history": self.git_rename_history,
+            "git_historical_hotspot_score": self.git_historical_hotspot_score,
         }
 
 
@@ -440,6 +528,7 @@ class AnalysisResult:
     errors: List[str] = field(default_factory=list)
     parsing_errors: List[ParseError] = field(default_factory=list)
     features: Optional[FeatureSet] = None
+    git_history: Optional[GitHistoryResult] = None
 
     @property
     def file_count(self) -> int:
@@ -482,6 +571,7 @@ class AnalysisResult:
             "graph": self.graph.to_dict(),
             "metrics": [item.to_dict() for item in self.metrics],
             "features": self.features.to_dict() if self.features is not None else None,
+            "git_history": self.git_history.to_dict() if self.git_history is not None else None,
             "warnings": self.warnings,
             "errors": self.errors,
             "parsing_errors": [item.to_dict() for item in self.parsing_errors],
