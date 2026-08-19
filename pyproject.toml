@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ai-codebase-investigator"
+version = "0.2.0"
+description = "Deterministic static repository intelligence and ML-ready feature extraction."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [
+    { name = "AI Codebase Investigator contributors" },
+]
+dependencies = [
+    "networkx>=3.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+]
+
+[project.scripts]
+ai-codebase-investigator = "analyzer.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["analyzer*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -8,7 +8,7 @@ Modern engineering teams need a reliable way to understand a codebase before mak
 
 ## Current V0.1 capabilities
 
-This version focuses on the underlying repository intelligence layer:
+The foundation focuses on the underlying repository intelligence layer:
 
 - repository discovery and metadata
 - recursive file scanning
@@ -22,11 +22,32 @@ This version focuses on the underlying repository intelligence layer:
 - JSON-serializable analysis results
 - command-line reporting
 
+## Current V0.2 capabilities
+
+V0.2 adds a deterministic, ML-ready feature extraction layer on top of the V0.1 analysis result. It does not train a model and does not use an LLM.
+
+Feature extraction currently provides:
+
+- repository-level feature vectors
+- file-level feature vectors
+- symbol-level feature vectors for parsed functions, methods, and classes
+- language distribution
+- LOC, blank-line, and comment-line totals
+- function, class, import, symbol, and dependency counts
+- graph degree, in-degree, out-degree, and centrality features for internal dependencies
+- symbol density, complexity per function, and dependency density
+- deterministic file role indicators for tests, generated files, configuration files, and likely entry points
+- explicit Git-history placeholder fields set to `null` until V0.3 history analysis exists
+
 ## Architecture
 
 The analysis pipeline is intentionally simple and structured:
 
 Repository -> Repository Loader -> File Scanner -> Language Detection -> Source Parser -> Symbol Extraction -> Dependency Extraction -> Dependency Graph -> Code Metrics -> Analysis Result -> CLI / JSON output
+
+V0.2 extends the pipeline with feature extraction:
+
+Analysis Result -> Feature Extraction -> Repository/File/Symbol Feature Vectors
 
 This design supports future ML, agentic, and LLM-assisted layers without rewriting the data model.
 
@@ -37,6 +58,10 @@ python -m venv .venv
 . .venv/bin/activate  # or .venv\Scripts\activate on Windows
 pip install -r requirements.txt
 ```
+
+The requirements file installs the project in editable mode with its development
+dependencies, so the `analyzer` package is importable by both the CLI and test
+suite from a fresh clone.
 
 ## Usage
 
@@ -57,6 +82,15 @@ python -m analyzer . --output report.json
 ## JSON output
 
 The CLI can emit JSON-serializable analysis result data. This is intended for downstream ML, agentic, or dashboard tooling.
+
+The JSON payload includes a top-level `features` object:
+
+- `features.schema_version`
+- `features.repository`
+- `features.files`
+- `features.symbols`
+
+These feature vectors are stable, deterministic, and designed to be consumed directly by future risk-scoring or ML layers.
 
 ## Supported languages
 
@@ -99,6 +133,7 @@ The analyzer treats repositories as untrusted input and does not run arbitrary c
 ## Testing
 
 ```bash
+pip install -r requirements.txt
 pytest
 ```
 
@@ -112,19 +147,27 @@ pytest
 
 ## Future roadmap
 
-### V0.2: ML-based code risk prediction
+### V0.2: ML-ready feature extraction
 
-Use the structured analysis output to train or evaluate risk prediction features based on complexity, dependency structure, churn, and other repository metrics.
+Build deterministic feature vectors from static analysis results. This phase is implemented without model training.
 
-### V0.3: Agentic investigation
+### V0.3: Git history analysis
+
+Add optional safe Git metadata analysis for churn, age, contributors, and hotspot features.
+
+### V0.4: Baseline code risk scoring
+
+Use the structured analysis output and feature vectors to produce deterministic, explainable risk scores before introducing ML.
+
+### V0.5: Agentic investigation
 
 Add workflow-based investigation of suspicious files, dependency chains, and likely root-cause areas.
 
-### V0.4: LLM-assisted explanations
+### V0.6: LLM-assisted explanations
 
 Provide structured explanations for high-risk or complex modules using LLM-powered summarization layered on top of deterministic repository analysis.
 
-### V0.5: Web dashboard
+### V0.7: Web dashboard
 
 Expose the structured investigation results in a web-based interface for browsing repositories and findings.
 

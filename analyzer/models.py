@@ -257,6 +257,178 @@ class FileMetrics:
 
 
 @dataclass
+class RepositoryFeatureVector:
+    repository: str
+    total_files: int = 0
+    total_source_files: int = 0
+    language_distribution: Dict[str, int] = field(default_factory=dict)
+    total_lines_of_code: int = 0
+    total_blank_lines: int = 0
+    total_comment_lines: int = 0
+    total_functions: int = 0
+    total_classes: int = 0
+    total_imports: int = 0
+    internal_dependency_count: int = 0
+    external_dependency_count: int = 0
+    graph_node_count: int = 0
+    graph_edge_count: int = 0
+    average_file_complexity: float = 0.0
+    max_file_complexity: int = 0
+    git_history_available: bool = False
+    git_commit_count: Optional[int] = None
+    git_contributor_count: Optional[int] = None
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "repository": self.repository,
+            "total_files": self.total_files,
+            "total_source_files": self.total_source_files,
+            "language_distribution": self.language_distribution,
+            "total_lines_of_code": self.total_lines_of_code,
+            "total_blank_lines": self.total_blank_lines,
+            "total_comment_lines": self.total_comment_lines,
+            "total_functions": self.total_functions,
+            "total_classes": self.total_classes,
+            "total_imports": self.total_imports,
+            "internal_dependency_count": self.internal_dependency_count,
+            "external_dependency_count": self.external_dependency_count,
+            "graph_node_count": self.graph_node_count,
+            "graph_edge_count": self.graph_edge_count,
+            "average_file_complexity": self.average_file_complexity,
+            "max_file_complexity": self.max_file_complexity,
+            "git_history_available": self.git_history_available,
+            "git_commit_count": self.git_commit_count,
+            "git_contributor_count": self.git_contributor_count,
+        }
+
+
+@dataclass
+class FileFeatureVector:
+    path: str
+    relative_path: str
+    language: str
+    extension: str
+    file_type: str
+    is_test_file: bool = False
+    is_generated_file: bool = False
+    is_configuration_file: bool = False
+    is_entry_point: bool = False
+    lines_of_code: int = 0
+    blank_lines: int = 0
+    comment_lines: int = 0
+    function_count: int = 0
+    class_count: int = 0
+    import_count: int = 0
+    cyclomatic_complexity: int = 1
+    max_nesting_depth: int = 0
+    dependency_count: int = 0
+    dependent_count: int = 0
+    graph_degree: int = 0
+    graph_in_degree: int = 0
+    graph_out_degree: int = 0
+    degree_centrality: float = 0.0
+    betweenness_centrality: float = 0.0
+    symbol_count: int = 0
+    symbol_density: float = 0.0
+    complexity_per_function: float = 0.0
+    dependency_density: float = 0.0
+    git_history_available: bool = False
+    git_commit_count: Optional[int] = None
+    git_change_count: Optional[int] = None
+    git_recent_change_count: Optional[int] = None
+    git_author_count: Optional[int] = None
+    git_lines_added: Optional[int] = None
+    git_lines_deleted: Optional[int] = None
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "path": self.path,
+            "relative_path": self.relative_path,
+            "language": self.language,
+            "extension": self.extension,
+            "file_type": self.file_type,
+            "is_test_file": self.is_test_file,
+            "is_generated_file": self.is_generated_file,
+            "is_configuration_file": self.is_configuration_file,
+            "is_entry_point": self.is_entry_point,
+            "lines_of_code": self.lines_of_code,
+            "blank_lines": self.blank_lines,
+            "comment_lines": self.comment_lines,
+            "function_count": self.function_count,
+            "class_count": self.class_count,
+            "import_count": self.import_count,
+            "cyclomatic_complexity": self.cyclomatic_complexity,
+            "max_nesting_depth": self.max_nesting_depth,
+            "dependency_count": self.dependency_count,
+            "dependent_count": self.dependent_count,
+            "graph_degree": self.graph_degree,
+            "graph_in_degree": self.graph_in_degree,
+            "graph_out_degree": self.graph_out_degree,
+            "degree_centrality": self.degree_centrality,
+            "betweenness_centrality": self.betweenness_centrality,
+            "symbol_count": self.symbol_count,
+            "symbol_density": self.symbol_density,
+            "complexity_per_function": self.complexity_per_function,
+            "dependency_density": self.dependency_density,
+            "git_history_available": self.git_history_available,
+            "git_commit_count": self.git_commit_count,
+            "git_change_count": self.git_change_count,
+            "git_recent_change_count": self.git_recent_change_count,
+            "git_author_count": self.git_author_count,
+            "git_lines_added": self.git_lines_added,
+            "git_lines_deleted": self.git_lines_deleted,
+        }
+
+
+@dataclass
+class SymbolFeatureVector:
+    name: str
+    kind: str
+    source_file: str
+    parent: Optional[str] = None
+    line: int = 0
+    lines_of_code: Optional[int] = None
+    cyclomatic_complexity: Optional[int] = None
+    nesting_depth: Optional[int] = None
+    argument_count: Optional[int] = None
+    caller_count: Optional[int] = None
+    reference_count: Optional[int] = None
+    detection: str = "static"
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "name": self.name,
+            "kind": self.kind,
+            "source_file": self.source_file,
+            "parent": self.parent,
+            "line": self.line,
+            "lines_of_code": self.lines_of_code,
+            "cyclomatic_complexity": self.cyclomatic_complexity,
+            "nesting_depth": self.nesting_depth,
+            "argument_count": self.argument_count,
+            "caller_count": self.caller_count,
+            "reference_count": self.reference_count,
+            "detection": self.detection,
+        }
+
+
+@dataclass
+class FeatureSet:
+    schema_version: str
+    repository: RepositoryFeatureVector
+    files: List[FileFeatureVector] = field(default_factory=list)
+    symbols: List[SymbolFeatureVector] = field(default_factory=list)
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "schema_version": self.schema_version,
+            "repository": self.repository.to_dict(),
+            "files": [item.to_dict() for item in self.files],
+            "symbols": [item.to_dict() for item in self.symbols],
+        }
+
+
+@dataclass
 class AnalysisResult:
     repository: str
     metadata: RepositoryMetadata
@@ -267,6 +439,7 @@ class AnalysisResult:
     warnings: List[str] = field(default_factory=list)
     errors: List[str] = field(default_factory=list)
     parsing_errors: List[ParseError] = field(default_factory=list)
+    features: Optional[FeatureSet] = None
 
     @property
     def file_count(self) -> int:
@@ -308,6 +481,7 @@ class AnalysisResult:
             "parse_results": [item.to_dict() for item in self.parse_results],
             "graph": self.graph.to_dict(),
             "metrics": [item.to_dict() for item in self.metrics],
+            "features": self.features.to_dict() if self.features is not None else None,
             "warnings": self.warnings,
             "errors": self.errors,
             "parsing_errors": [item.to_dict() for item in self.parsing_errors],

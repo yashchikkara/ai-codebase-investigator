@@ -15,7 +15,15 @@ class RepositoryGraph:
     def add_dependency(self, dependency: Dependency) -> None:
         self.graph.add_node(dependency.source)
         self.graph.add_node(dependency.target)
-        self.graph.add_edge(dependency.source, dependency.target, name=dependency.name, kind=dependency.kind)
+        self.graph.add_edge(
+            dependency.source,
+            dependency.target,
+            name=dependency.name,
+            kind=dependency.kind,
+            is_internal=dependency.is_internal,
+            is_external=dependency.is_external,
+            resolved=dependency.resolved,
+        )
 
     def add_dependencies(self, dependencies: Iterable[Dependency]) -> None:
         for dep in dependencies:
@@ -26,7 +34,15 @@ class RepositoryGraph:
         self.add_dependencies(dependencies)
         nodes = list(self.graph.nodes())
         edges = [
-            Dependency(source=u, target=v, name=data.get("name", ""), kind=data.get("kind", "import"))
+            Dependency(
+                source=u,
+                target=v,
+                name=data.get("name", ""),
+                kind=data.get("kind", "import"),
+                is_internal=bool(data.get("is_internal", False)),
+                is_external=bool(data.get("is_external", False)),
+                resolved=bool(data.get("resolved", False)),
+            )
             for u, v, data in self.graph.edges(data=True)
         ]
         return DependencyGraph(nodes=nodes, edges=edges)

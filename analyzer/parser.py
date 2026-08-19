@@ -157,6 +157,7 @@ def build_function_info(node: ast.FunctionDef | ast.AsyncFunctionDef, parent_cla
         docstring=docstring,
         is_method=parent_class is not None,
         parent_class=parent_class,
+        nesting_level=estimate_max_nesting_depth(node),
         complexity=estimate_function_complexity(node),
         source_file=None,
     )
@@ -187,6 +188,27 @@ def estimate_function_complexity(node: ast.AST) -> int:
         if isinstance(child, ast.comprehension):
             complexity += 1
     return complexity
+
+
+def estimate_max_nesting_depth(node: ast.AST) -> int:
+    nested_types = (
+        ast.If,
+        ast.For,
+        ast.AsyncFor,
+        ast.While,
+        ast.With,
+        ast.AsyncWith,
+        ast.Try,
+        ast.ExceptHandler,
+        ast.IfExp,
+    )
+
+    def visit(child: ast.AST, depth: int) -> int:
+        next_depth = depth + 1 if isinstance(child, nested_types) else depth
+        child_depths = [visit(grandchild, next_depth) for grandchild in ast.iter_child_nodes(child)]
+        return max([next_depth, *child_depths])
+
+    return max((visit(child, 0) for child in ast.iter_child_nodes(node)), default=0)
 
 
 def lightweight_parse(path: str, language: str) -> ParseResult:

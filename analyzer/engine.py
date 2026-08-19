@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import List, Sequence
 
 from .dependency import extract_dependencies
+from .features import extract_features
 from .file_scanner import FileScanner
 from .graph import RepositoryGraph
 from .metrics import compute_metrics_for_file
@@ -68,6 +69,7 @@ class Analyzer:
             errors=[],
             parsing_errors=parsing_errors,
         )
+        result.features = extract_features(result)
 
         return result
 
