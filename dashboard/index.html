@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>ACI / Codebase Intelligence</title>
+    <link rel="stylesheet" href="/styles.css">
+</head>
+
+<body>
+    <header class="topbar">
+        <div class="brand"><span class="brand-mark">ACI</span><span>Codebase Intelligence</span></div>
+        <div class="source-display"><span class="source-type" id="source-type">Loading source...</span><span class="top-meta" id="repo-path">Loading repository...</span></div>
+    </header>
+    <main class="shell">
+        <section class="hero-grid">
+            <div class="hero-copy">
+                <p class="eyebrow">V0.6 / DEVELOPER INTELLIGENCE</p>
+                <h1>See where the code deserves your attention.</h1>
+                <p class="lede">A static, explainable view of risk, dependency reach, repository activity, and maintenance priorities.</p>
+            </div>
+            <div class="score-panel">
+                <div class="score-label">Repository risk</div>
+                <div class="score-row"><strong id="risk-score">--</strong><span id="risk-level" class="state">--</span></div>
+                <div class="score-track"><span id="risk-bar"></span></div>
+                <div class="score-foot"><span id="file-count">-- files</span><span id="hotspot-count">-- hotspots</span></div>
+            </div>
+        </section>
+
+        <section class="stats-grid" id="stats"></section>
+
+        <section class="content-grid">
+            <div class="panel wide-panel">
+                <div class="panel-head">
+                    <div>
+                        <p class="eyebrow">PRIORITY QUEUE</p>
+                        <h2>What to inspect first</h2>
+                    </div><input id="search" type="search" placeholder="Filter files..." aria-label="Filter files"></div>
+                <div id="priority-list" class="priority-list"></div>
+            </div>
+            <div class="panel">
+                <div class="panel-head">
+                    <div>
+                        <p class="eyebrow">RISK DISTRIBUTION</p>
+                        <h2>Signal mix</h2>
+                    </div>
+                </div>
+                <div id="risk-distribution" class="distribution"></div>
+                <div class="legend"><span><i class="dot low"></i>Low</span><span><i class="dot medium"></i>Medium</span><span><i class="dot high"></i>High</span><span><i class="dot critical"></i>Critical</span></div>
+            </div>
+        </section>
+
+        <section class="content-grid lower-grid">
+            <div class="panel">
+                <div class="panel-head">
+                    <div>
+                        <p class="eyebrow">CHANGE RADAR</p>
+                        <h2>Hotspot trends</h2>
+                    </div>
+                </div>
+                <div id="trend-list" class="compact-list"></div>
+            </div>
+            <div class="panel">
+                <div class="panel-head">
+                    <div>
+                        <p class="eyebrow">DEPENDENCY REACH</p>
+                        <h2>Impact explorer</h2>
+                    </div><select id="impact-select" aria-label="Select file for impact analysis"></select></div>
+                <div id="impact-view" class="impact-view"></div>
+            </div>
+        </section>
+
+        <section class="content-grid lower-grid">
+            <div class="panel">
+                <div class="panel-head">
+                    <div>
+                        <p class="eyebrow">FILE DETAIL</p>
+                        <h2>Why this file matters</h2>
+                    </div><select id="detail-select" aria-label="Select file details"></select></div>
+                <div id="detail-view" class="detail-view"></div>
+            </div>
+            <div class="panel">
+                <div class="panel-head">
+                    <div>
+                        <p class="eyebrow">ML SIGNAL</p>
+                        <h2>Change prediction</h2>
+                    </div>
+                </div>
+                <div id="ml-view" class="detail-view"></div>
+            </div>
+        </section>
+
+        <section class="panel graph-panel">
+            <div class="panel-head">
+                <div>
+                    <p class="eyebrow">DEPENDENCY MAP</p>
+                    <h2>Repository graph</h2>
+                </div><span class="muted">internal edges / static analysis</span></div>
+            <div id="graph-view" class="graph-view"></div>
+        </section>
+
+        <section class="panel explorer-panel">
+            <div class="panel-head">
+                <div>
+                    <p class="eyebrow">FILE EXPLORER</p>
+                    <h2>Repository surface</h2>
+                </div><span id="explorer-count" class="muted"></span></div>
+            <div id="file-table" class="file-table"></div>
+        </section>
+    </main>
+    <script src="/app.js"></script>
+</body>
+
+</html>

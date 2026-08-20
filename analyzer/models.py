@@ -581,6 +581,207 @@ class RiskAnalysis:
 
 
 @dataclass
+class MLDatasetRow:
+    repository: str
+    relative_path: str
+    observation_timestamp: str
+    features: Dict[str, float]
+    label: Optional[int] = None
+    label_definition: str = ""
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "repository": self.repository,
+            "relative_path": self.relative_path,
+            "observation_timestamp": self.observation_timestamp,
+            "features": self.features,
+            "label": self.label,
+            "label_definition": self.label_definition,
+        }
+
+
+@dataclass
+class MLDataset:
+    schema_version: str
+    feature_names: List[str] = field(default_factory=list)
+    rows: List[MLDatasetRow] = field(default_factory=list)
+    available: bool = True
+    message: Optional[str] = None
+    observation_window_days: int = 0
+    label_window_days: int = 0
+
+    @property
+    def labeled_row_count(self) -> int:
+        return sum(row.label is not None for row in self.rows)
+
+    @property
+    def label_counts(self) -> Dict[str, int]:
+        return {
+            "0": sum(row.label == 0 for row in self.rows),
+            "1": sum(row.label == 1 for row in self.rows),
+        }
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "schema_version": self.schema_version,
+            "feature_names": self.feature_names,
+            "rows": [row.to_dict() for row in self.rows],
+            "available": self.available,
+            "message": self.message,
+            "observation_window_days": self.observation_window_days,
+            "label_window_days": self.label_window_days,
+            "labeled_row_count": self.labeled_row_count,
+            "label_counts": self.label_counts,
+        }
+
+
+@dataclass
+class MLEvaluation:
+    available: bool
+    sample_count: int = 0
+    metrics: Dict[str, float] = field(default_factory=dict)
+    message: Optional[str] = None
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "available": self.available,
+            "sample_count": self.sample_count,
+            "metrics": self.metrics,
+            "message": self.message,
+        }
+
+
+@dataclass
+class MLPrediction:
+    available: bool
+    relative_path: Optional[str] = None
+    probability: Optional[float] = None
+    predicted_class: Optional[int] = None
+    model_version: Optional[str] = None
+    reason: Optional[str] = None
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "available": self.available,
+            "relative_path": self.relative_path,
+            "probability": self.probability,
+            "predicted_class": self.predicted_class,
+            "model_version": self.model_version,
+            "reason": self.reason,
+        }
+
+
+@dataclass
+class IntelligenceReason:
+    code: str
+    title: str
+    detail: str
+    severity: str = "info"
+    evidence: Dict[str, Any] = field(default_factory=dict)
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "code": self.code,
+            "title": self.title,
+            "detail": self.detail,
+            "severity": self.severity,
+            "evidence": self.evidence,
+        }
+
+
+@dataclass
+class FilePriority:
+    path: str
+    priority_score: float
+    priority_level: str
+    recommended_action: str
+    reasons: List[IntelligenceReason] = field(default_factory=list)
+    deterministic_risk_score: Optional[float] = None
+    ml_probability: Optional[float] = None
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "path": self.path,
+            "priority_score": self.priority_score,
+            "priority_level": self.priority_level,
+            "recommended_action": self.recommended_action,
+            "reasons": [reason.to_dict() for reason in self.reasons],
+            "deterministic_risk_score": self.deterministic_risk_score,
+            "ml_probability": self.ml_probability,
+        }
+
+
+@dataclass
+class ImpactAnalysis:
+    target_path: str
+    direct_dependencies: List[str] = field(default_factory=list)
+    direct_dependents: List[str] = field(default_factory=list)
+    transitive_dependencies: List[str] = field(default_factory=list)
+    transitive_dependents: List[str] = field(default_factory=list)
+    affected_files: List[str] = field(default_factory=list)
+    impact_score: float = 0.0
+    warnings: List[str] = field(default_factory=list)
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "target_path": self.target_path,
+            "direct_dependencies": self.direct_dependencies,
+            "direct_dependents": self.direct_dependents,
+            "transitive_dependencies": self.transitive_dependencies,
+            "transitive_dependents": self.transitive_dependents,
+            "affected_files": self.affected_files,
+            "impact_score": self.impact_score,
+            "warnings": self.warnings,
+        }
+
+
+@dataclass
+class HotspotTrend:
+    path: str
+    current_hotspot_score: float
+    historical_hotspot_score: Optional[float]
+    structural_risk_score: Optional[float]
+    recent_activity_score: Optional[float]
+    trend: str
+    reasons: List[IntelligenceReason] = field(default_factory=list)
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "path": self.path,
+            "current_hotspot_score": self.current_hotspot_score,
+            "historical_hotspot_score": self.historical_hotspot_score,
+            "structural_risk_score": self.structural_risk_score,
+            "recent_activity_score": self.recent_activity_score,
+            "trend": self.trend,
+            "reasons": [reason.to_dict() for reason in self.reasons],
+        }
+
+
+@dataclass
+class CodebaseIntelligence:
+    schema_version: str
+    priorities: List[FilePriority] = field(default_factory=list)
+    impacts: List[ImpactAnalysis] = field(default_factory=list)
+    hotspot_trends: List[HotspotTrend] = field(default_factory=list)
+    recently_changed_files: List[str] = field(default_factory=list)
+    structural_historical_conflicts: List[str] = field(default_factory=list)
+    repository_summary: Dict[str, Any] = field(default_factory=dict)
+    warnings: List[str] = field(default_factory=list)
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "schema_version": self.schema_version,
+            "priorities": [item.to_dict() for item in self.priorities],
+            "impacts": [item.to_dict() for item in self.impacts],
+            "hotspot_trends": [item.to_dict() for item in self.hotspot_trends],
+            "recently_changed_files": self.recently_changed_files,
+            "structural_historical_conflicts": self.structural_historical_conflicts,
+            "repository_summary": self.repository_summary,
+            "warnings": self.warnings,
+        }
+
+
+@dataclass
 class AnalysisResult:
     repository: str
     metadata: RepositoryMetadata
@@ -594,6 +795,8 @@ class AnalysisResult:
     features: Optional[FeatureSet] = None
     git_history: Optional[GitHistoryResult] = None
     risk: Optional[RiskAnalysis] = None
+    ml_predictions: List[MLPrediction] = field(default_factory=list)
+    intelligence: Optional[CodebaseIntelligence] = None
 
     @property
     def file_count(self) -> int:
@@ -638,6 +841,8 @@ class AnalysisResult:
             "features": self.features.to_dict() if self.features is not None else None,
             "git_history": self.git_history.to_dict() if self.git_history is not None else None,
             "risk": self.risk.to_dict() if self.risk is not None else None,
+            "ml_predictions": [prediction.to_dict() for prediction in self.ml_predictions],
+            "intelligence": self.intelligence.to_dict() if self.intelligence is not None else None,
             "warnings": self.warnings,
             "errors": self.errors,
             "parsing_errors": [item.to_dict() for item in self.parsing_errors],

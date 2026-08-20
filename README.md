@@ -72,6 +72,14 @@ V0.4 adds explainable deterministic risk intelligence:
 
 Feature Vectors -> Risk Factors -> File Risk -> Hotspots -> Repository Risk
 
+V0.5 adds an explicit ML experimentation layer:
+
+Historical Git Snapshots -> Leakage-safe Dataset -> Logistic Regression -> Evaluation / Prediction
+
+V0.6 adds deterministic developer intelligence and a local dashboard:
+
+AnalysisResult -> Intelligence Layer -> JSON/API -> Developer Dashboard
+
 This design supports future ML, agentic, and LLM-assisted layers without rewriting the data model.
 
 ## Installation
@@ -94,6 +102,20 @@ python -m analyzer . --json
 python -m analyzer . --output analysis.json
 python -m analyzer . --json --no-git
 ```
+
+## Analyzing GitHub Repositories
+
+The analyzer accepts HTTPS GitHub repository URLs as an alternative to local folders:
+
+```bash
+python -m analyzer https://github.com/OWNER/REPOSITORY
+python -m analyzer https://github.com/OWNER/REPOSITORY --json
+python -m analyzer https://github.com/OWNER/REPOSITORY --dashboard
+```
+
+GitHub URLs are validated, cloned into a temporary directory using GitPython, and passed through the existing analyzer unchanged. Temporary clones are removed when the command or dashboard session ends. The JSON payload includes `repository_source` metadata with the source type, URL, owner, repository name, and default branch when available. Temporary filesystem paths are not exposed for GitHub dashboard/API output.
+
+The analyzer performs static analysis only. It does not execute code from analyzed repositories, run setup scripts, install packages, execute npm scripts, or run repository tests. Credentials and embedded authentication URLs are rejected.
 
 ## CLI examples
 
@@ -147,6 +169,78 @@ Hotspots combine complexity, evolution activity, and dependency importance. File
 Repository risk combines average file risk, the 90th-percentile file risk, and the proportion of maintenance hotspots. This limits the influence of one extreme file while still exposing a risky tail and broad hotspot burden.
 
 Human-readable output includes a concise repository risk summary and the top risky files. JSON output includes a top-level `risk` object with file explanations and repository counts.
+
+## Current V0.5 capabilities
+
+V0.5 provides a small, explicit baseline ML workflow on top of the existing feature pipeline. It does not train during normal analysis and it does not replace deterministic V0.4 risk.
+
+### Dataset and labels
+
+The historical dataset uses Git commit snapshots. A row observes the parent tree immediately before a commit. Static metrics are computed from the parent blob, and historical counts include only information available at or before that observation. The binary label is `1` when the same file is touched by a later commit within the configured label window, otherwise `0`.
+
+The observation and label windows are separate concepts. Future commits used for labels are never included in the row's historical input features. Dataset rows are deterministic and JSON serializable. The builder reports insufficient history instead of fabricating labels when there are too few commits, too few snapshots, or only one label class.
+
+### Baseline model and evaluation
+
+The baseline is a scikit-learn `LogisticRegression` model with a `StandardScaler`, fixed random state, and a transparent numeric feature schema drawn from the existing file features. The split is file-disjoint: complete file histories stay in either training or test data, avoiding random mixing of commits from one file across both sides.
+
+Evaluation reports accuracy, precision, recall, and F1. ROC-AUC is included only when both test classes are present. Metrics are not reported when the dataset or split is insufficient.
+
+### ML commands
+
+```bash
+python -m analyzer . --build-dataset --dataset-output dataset.json
+python -m analyzer . --train-model --model-path risk-model.pkl
+python -m analyzer . --evaluate-model --model-path risk-model.pkl
+python -m analyzer . --predict --model-path risk-model.pkl --json
+```
+
+Model files are loaded only when explicitly requested and are not executed as repository code. Normal analysis continues to work with no trained model:
+
+```bash
+python -m analyzer .
+python -m analyzer . --json --no-git
+```
+
+When a model is available, predictions appear in `ml_predictions` alongside the deterministic `risk` result. A prediction contains a binary class (`0` or `1`), probability, model version, and file path.
+
+### V0.5 limitations
+
+Meaningful model quality requires sufficient historical repositories and varied future-change labels. The current baseline uses static parent-blob metrics and lightweight historical features; dependency graph features are zero in historical snapshots because reconstructing a complete historical graph is outside this baseline scope. A model trained on one small repository is an experiment, not a validated production predictor.
+
+## Current V0.6 capabilities
+
+V0.6 turns existing analysis into actionable developer intelligence without adding an LLM, agent, or new analysis engine. It provides:
+
+- deterministic file prioritization using risk, dependency reach, recent activity, hotspot score, and optional ML probability
+- direct and transitive dependency impact analysis
+- structured explanations with rule codes, evidence, and recommended actions
+- hotspot trend categories such as emerging, persistent, declining, and insufficient history
+- recently changed file intelligence
+- structural-versus-historical risk conflict detection
+- a local dashboard consuming the analyzer's real JSON output
+
+The dashboard is intentionally isolated from the analyzer core and uses only Python's standard-library HTTP server. Start it with:
+
+```bash
+python -m analyzer . --dashboard
+python -m analyzer . --dashboard --no-git --port 9000
+```
+
+Then open `http://127.0.0.1:8765`. The dashboard includes repository overview, risk distribution, priority queue, file details, deterministic reasons, dependency graph, impact explorer, Git activity, hotspot trends, search/filtering, and optional ML predictions.
+
+The API endpoint is `GET /api/analysis`. It serves the same JSON-compatible `AnalysisResult` produced by the analyzer, so the UI does not duplicate static analysis or risk logic. V0.6 remains deterministic and static-analysis-first; the dashboard does not execute repository code.
+
+Additional CLI views are available without changing normal commands:
+
+```bash
+python -m analyzer . --prioritize
+python -m analyzer . --recent-changes
+python -m analyzer . --impact analyzer/parser.py
+python -m analyzer . --json --intelligence
+```
+
+V0.6 limitations: impact analysis uses the current internal dependency graph, historical trend quality depends on available Git history, and the optional ML signal is never treated as authoritative.
 
 ## Supported languages
 
@@ -217,17 +311,21 @@ This phase is implemented. It adds bounded file risk scores, factor-level explan
 
 ### V0.5: ML-based code risk prediction
 
-Use the structured static and historical feature vectors for ML-based code risk prediction. Model training is not implemented yet.
+This phase is implemented as a transparent baseline experiment. It provides leakage-aware historical datasets, logistic regression training, file-disjoint evaluation, and explicit predictions. It does not claim production accuracy.
 
-### V0.6: Agentic investigation
+### V0.6: Codebase intelligence and dashboard
+
+This phase is implemented with deterministic prioritization, impact analysis, explanations, hotspot trends, recent-change intelligence, structural/history conflict signals, and a local data-backed dashboard.
+
+### V0.7: Agentic investigation
 
 Add workflow-based investigation of suspicious files, dependency chains, and likely root-cause areas.
 
-### V0.7: LLM-assisted explanations
+### V0.8: LLM-assisted explanations
 
 Provide structured explanations for high-risk or complex modules using LLM-powered summarization layered on top of deterministic repository analysis.
 
-### V0.8: Web dashboard
+### V0.9: Web dashboard expansion
 
 Expose the structured investigation results in a web-based interface for browsing repositories and findings.
 

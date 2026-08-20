@@ -13,13 +13,15 @@ from .models import AnalysisResult, ParseError, RepositoryMetadata
 from .parser import parse_file
 from .repository import Repository
 from .risk import analyze_risk
+from .intelligence import analyze_intelligence
 
 
 class Analyzer:
-    def __init__(self, ignored_directories: Sequence[str] | None = None, with_history: bool = True, recent_days: int = DEFAULT_RECENT_DAYS) -> None:
+    def __init__(self, ignored_directories: Sequence[str] | None = None, with_history: bool = True, recent_days: int = DEFAULT_RECENT_DAYS, with_intelligence: bool = False) -> None:
         self.scanner = FileScanner(ignored_directories=ignored_directories)
         self.with_history = with_history
         self.recent_days = recent_days
+        self.with_intelligence = with_intelligence
 
     def analyze_repository(self, repository_path: str) -> AnalysisResult:
         repo = Repository(repository_path)
@@ -83,6 +85,8 @@ class Analyzer:
             result.warnings.extend(history.warnings)
         result.features = extract_features(result)
         result.risk = analyze_risk(result.features)
+        if self.with_intelligence:
+            result.intelligence = analyze_intelligence(result)
 
         return result
 
