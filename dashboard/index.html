@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="theme-color" content="#070b18">
+    <title>ACI — AI Codebase Investigator</title>
+    <link rel="stylesheet" href="/styles.css">
+    <style>
+        .main,
+        .topbar,
+        .analyzer-hero,
+        .tab-panel,
+        .panel,
+        .dashboard-grid,
+        .metric-cards {
+            min-width: 0;
+            max-width: 100%;
+        }
+        
+        .main {
+            width: calc(100% - 242px);
+        }
+        
+        .repo-form,
+        .topbar,
+        .section-title,
+        .repo-banner,
+        .panel-head {
+            min-width: 0;
+        }
+        
+        .repo-input-wrap {
+            min-width: 0;
+            flex: 1 1 20rem;
+        }
+        
+        .repo-input-wrap input {
+            min-width: 0;
+            width: 100%;
+        }
+        
+        .file-table {
+            max-width: 100%;
+            overflow-x: auto;
+        }
+        
+        .graph-view {
+            max-width: 100%;
+            overflow: auto;
+        }
+        
+        @media (max-width: 760px) {
+            .main {
+                width: 100%;
+                margin-left: 0;
+                padding: 0 14px 28px;
+            }
+            .sidebar {
+                position: relative;
+                width: 100%;
+                height: auto;
+                min-height: 0;
+                padding: 12px;
+            }
+            .side-nav {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 6px;
+            }
+            .sidebar-card,
+            .recent,
+            .sidebar-footer {
+                display: none;
+            }
+            .topbar {
+                height: auto;
+                padding: 18px 0;
+                gap: 12px;
+                align-items: flex-start;
+            }
+            .top-actions {
+                flex-wrap: wrap;
+            }
+            .repo-form {
+                flex-wrap: wrap;
+            }
+            .repo-form .or {
+                display: none;
+            }
+            .repo-form button {
+                flex: 1 1 100%;
+            }
+            .repo-form .secondary {
+                margin-top: 0;
+            }
+            .section-title {
+                align-items: flex-start;
+                flex-wrap: wrap;
+            }
+            .section-title .dark-input {
+                width: 100%;
+            }
+            .repo-banner {
+                align-items: flex-start;
+                flex-wrap: wrap;
+            }
+            .repo-info {
+                min-width: 0;
+                flex: 1 1 12rem;
+            }
+            .analyzed-at {
+                width: 100%;
+                justify-content: space-between;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="bg-grid"></div>
+    <div class="glow glow-one"></div>
+    <div class="glow glow-two"></div>
+    <aside class="sidebar">
+        <a class="brand" href="#overview"><span class="brand-logo">&lt;/&gt;</span><span><strong>ACI</strong><small>AI Codebase Investigator</small></span><em>v0.8</em></a>
+        <nav class="side-nav" aria-label="Dashboard navigation">
+            <button class="side-link active" data-tab="overview"><span>⌂</span> Overview</button>
+            <button class="side-link" data-tab="health"><span>♡</span> Repository Health</button>
+            <button class="side-link" data-tab="explorer"><span>▣</span> File Explorer</button>
+            <button class="side-link" data-tab="risk"><span>♢</span> Risk &amp; Hotspots</button>
+            <button class="side-link" data-tab="dependencies"><span>⌘</span> Dependencies</button>
+            <button class="side-link" data-tab="quality"><span>◈</span> Code Quality</button>
+            <button class="side-link" data-tab="activity"><span>↗</span> Commits &amp; Activity</button>
+            <button class="side-link" data-tab="compare"><span>⇄</span> Compare</button>
+            <button class="side-link" data-tab="insights"><span>✦</span> AI Insights</button>
+        </nav>
+        <div class="sidebar-card">
+            <div class="spark">✦</div>
+            <h3>Ship better code.</h3>
+            <p>Evidence-backed signals for understanding unfamiliar repositories faster.</p><button id="sidebar-analyze">Analyze a repo <span>→</span></button></div>
+        <div class="recent">
+            <div class="section-mini"><span>RECENT ANALYSIS</span><button id="sidebar-refresh">↻</button></div>
+            <div id="recent-repo" class="recent-item"><span class="recent-icon">◉</span>
+                <div><b>Current repository</b><small>Live analysis</small></div>
+            </div>
+        </div>
+        <div class="sidebar-footer"><span class="avatar">Y</span>
+            <div><b>Developer</b><small>Local workspace</small></div><button title="Refresh">↻</button></div>
+    </aside>
+
+    <main class="main">
+        <header class="topbar">
+            <div><span class="eyebrow"><i></i> STATIC REPOSITORY INTELLIGENCE</span>
+                <h1>Codebase Intelligence</h1>
+            </div>
+            <div class="top-actions"><button class="ghost" id="refresh">↻ Refresh</button><a class="ghost" id="repo-link" target="_blank" rel="noreferrer">View on GitHub ↗</a></div>
+        </header>
+
+        <section class="analyzer-hero" id="analyzer-hero">
+            <div class="hero-title"><span class="github-badge">●</span>
+                <div>
+                    <p class="eyebrow">ANALYZE A REPOSITORY</p>
+                    <h2>Understand any codebase <span>before you change it.</span></h2>
+                </div><span class="magic">✦</span></div>
+            <form id="repo-form" class="repo-form">
+                <div class="repo-input-wrap"><span class="repo-icon">⌘</span><input id="repo-input" autocomplete="url" spellcheck="false" placeholder="https://github.com/owner/repository" aria-label="GitHub repository URL"><span class="input-hint">PUBLIC</span></div>
+                <button id="analyze-button" class="primary" type="submit"><span class="button-text">Analyze Repository</span><span class="button-spinner hidden"></span><b>→</b></button>
+                <span class="or">or</span><button id="use-local" class="secondary" type="button">▣ &nbsp; Analyze Local Folder</button>
+            </form>
+            <div class="hero-foot"><span>✓ Public GitHub repositories</span><span>ⓘ Analysis may take a few minutes for large projects</span><span id="analyze-status" class="status"></span></div>
+        </section>
+
+        <div id="loading" class="loading"><span class="spinner"></span> Loading repository analysis…</div>
+        <div id="error" class="error-panel hidden"></div>
+
+        <section id="overview" class="tab-panel active">
+            <div class="section-title">
+                <div>
+                    <p class="eyebrow">REPOSITORY OVERVIEW</p>
+                    <h2 id="repo-name">Repository</h2>
+                    <p id="repo-subtitle">Loading analysis…</p>
+                </div>
+                <div class="repo-meta"><span id="source-type" class="pill">Loading</span><span id="repo-path">—</span></div>
+            </div>
+            <div class="repo-banner panel">
+                <div class="repo-avatar">&lt;/&gt;</div>
+                <div class="repo-info">
+                    <h3 id="repo-full-name">Repository</h3>
+                    <p id="repo-description">Static analysis workspace</p>
+                    <div id="repo-tags" class="tags"></div>
+                </div>
+                <div class="analyzed-at"><span>Analyzed now</span><button id="open-repo" class="ghost small">Open ↗</button></div>
+            </div>
+
+            <div id="metric-cards" class="metric-cards"></div>
+
+            <div class="dashboard-grid three">
+                <section class="panel chart-card">
+                    <div class="panel-head">
+                        <div>
+                            <p class="eyebrow">RISK DISTRIBUTION</p>
+                            <h3>Repository risk</h3>
+                        </div><span class="panel-menu">···</span></div>
+                    <div class="risk-chart">
+                        <div id="risk-donut" class="donut">
+                            <div><strong id="risk-total">0</strong><span>files</span></div>
+                        </div>
+                        <div id="risk-legend" class="legend"></div>
+                    </div><button class="panel-action" data-tab="risk">View all risky files <span>→</span></button></section>
+                <section class="panel">
+                    <div class="panel-head">
+                        <div>
+                            <p class="eyebrow">HOTSPOTS</p>
+                            <h3>Top risky files</h3>
+                        </div><button class="mini-link" data-tab="risk">All →</button></div>
+                    <div id="top-risky" class="risk-list"></div><button class="panel-action" data-tab="risk">View all risky files <span>→</span></button></section>
+                <section class="panel chart-card">
+                    <div class="panel-head">
+                        <div>
+                            <p class="eyebrow">GIT ACTIVITY</p>
+                            <h3>Recent change signal</h3>
+                        </div><span id="activity-meta" class="muted"></span></div>
+                    <div id="activity-chart" class="activity-chart"></div>
+                    <div id="activity-summary" class="activity-summary"></div><button class="panel-action" data-tab="activity">Explore activity <span>→</span></button></section>
+            </div>
+
+            <div class="dashboard-grid insight-grid">
+                <section class="panel">
+                    <div class="panel-head">
+                        <div>
+                            <p class="eyebrow">AI REPOSITORY INSIGHTS</p>
+                            <h3>What deserves attention</h3>
+                        </div><span class="ai-pill">✦ AI SIGNALS</span></div>
+                    <div id="overview-insights" class="insights"></div>
+                </section>
+                <section class="panel">
+                    <div class="panel-head">
+                        <div>
+                            <p class="eyebrow">LANGUAGES</p>
+                            <h3>Repository surface</h3>
+                        </div>
+                    </div>
+                    <div id="languages" class="language-list"></div>
+                </section>
+            </div>
+        </section>
+
+        <section id="health" class="tab-panel">
+            <div class="section-title">
+                <div>
+                    <p class="eyebrow">REPOSITORY HEALTH</p>
+                    <h2>Maintainability at a glance</h2>
+                </div>
+            </div>
+            <div class="dashboard-grid two">
+                <section class="panel">
+                    <div class="panel-head">
+                        <div>
+                            <p class="eyebrow">HEALTH DIMENSIONS</p>
+                            <h3>Contributing factors</h3>
+                        </div>
+                    </div>
+                    <div id="health-dimensions" class="metric-list"></div>
+                </section>
+                <section class="panel">
+                    <div class="panel-head">
+                        <div>
+                            <p class="eyebrow">NEXT ACTIONS</p>
+                            <h3>Recommendations</h3>
+                        </div>
+                    </div>
+                    <div id="health-recommendations" class="stack"></div>
+                </section>
+            </div>
+            <div class="dashboard-grid two">
+                <section class="panel">
+                    <div class="panel-head">
+                        <div>
+                            <p class="eyebrow">POSITIVE SIGNALS</p>
+                            <h3>What is working</h3>
+                        </div>
+                    </div>
+                    <div id="health-positives" class="stack"></div>
+                </section>
+                <section class="panel">
+                    <div class="panel-head">
+                        <div>
+                            <p class="eyebrow">NEGATIVE SIGNALS</p>
+                            <h3>What needs attention</h3>
+                        </div>
+                    </div>
+                    <div id="health-negatives" class="stack"></div>
+                </section>
+            </div>
+            <section class="panel">
+                <div class="panel-head">
+                    <div>
+                        <p class="eyebrow">TECHNICAL DEBT</p>
+                        <h3>Structural debt indicators</h3>
+                    </div><span class="muted">Deterministic heuristics</span></div>
+                <div id="tech-debt" class="debt-grid"></div>
+            </section>
+        </section>
+
+        <section id="risk" class="tab-panel">
+            <div class="section-title">
+                <div>
+                    <p class="eyebrow">RISK &amp; HOTSPOTS</p>
+                    <h2>Where changes are most dangerous</h2>
+                </div><input id="risk-search" class="dark-input" placeholder="Filter files…"></div>
+            <div class="dashboard-grid two">
+                <section class="panel">
+                    <div class="panel-head">
+                        <div>
+                            <p class="eyebrow">RISK DISTRIBUTION</p>
+                            <h3>Risk by file</h3>
+                        </div>
+                    </div>
+                    <div id="risk-bars" class="bars"></div>
+                </section>
+                <section class="panel">
+                    <div class="panel-head">
+                        <div>
+                            <p class="eyebrow">TOP RISKY FILES</p>
+                            <h3>Priority hotspots</h3>
+                        </div>
+                    </div>
+                    <div id="risk-table" class="risk-table"></div>
+                </section>
+            </div>
+        </section>
+
+        <section id="dependencies" class="tab-panel">
+            <div class="section-title">
+                <div>
+                    <p class="eyebrow">DEPENDENCY INTELLIGENCE</p>
+                    <h2>How the repository connects</h2>
+                </div>
+            </div>
+            <section class="panel">
+                <div class="panel-head">
+                    <div>
+                        <p class="eyebrow">INTERNAL GRAPH</p>
+                        <h3>Module relationships</h3>
+                    </div><span id="graph-count" class="muted"></span></div>
+                <div id="graph-view" class="graph-view"></div>
+            </section>
+        </section>
+
+        <section id="activity" class="tab-panel">
+            <div class="section-title">
+                <div>
+                    <p class="eyebrow">COMMITS &amp; ACTIVITY</p>
+                    <h2>Change concentration</h2>
+                </div>
+            </div>
+            <div class="dashboard-grid two">
+                <section class="panel">
+                    <div class="panel-head">
+                        <div>
+                            <p class="eyebrow">RECENT CHANGE</p>
+                            <h3>Most active files</h3>
+                        </div>
+                    </div>
+                    <div id="activity-list" class="activity-list"></div>
+                </section>
+                <section class="panel">
+                    <div class="panel-head">
+                        <div>
+                            <p class="eyebrow">REPOSITORY SIGNAL</p>
+                            <h3>Git summary</h3>
+                        </div>
+                    </div>
+                    <div id="git-summary" class="metric-list"></div>
+                </section>
+            </div>
+        </section>
+
+        <section id="quality" class="tab-panel">
+            <div class="section-title">
+                <div>
+                    <p class="eyebrow">CODE QUALITY</p>
+                    <h2>Files, tests &amp; maintainability</h2>
+                </div><input id="search" class="dark-input" type="search" placeholder="Filter files…"></div>
+            <div id="quality-stats" class="metric-cards compact"></div>
+            <div class="dashboard-grid two">
+                <section class="panel">
+                    <div class="panel-head">
+                        <div>
+                            <p class="eyebrow">QUALITY CONCERNS</p>
+                            <h3>Ranked issues</h3>
+                        </div>
+                    </div>
+                    <div id="quality-issues" class="stack"></div>
+                </section>
+                <section class="panel">
+                    <div class="panel-head">
+                        <div>
+                            <p class="eyebrow">ACTIONS</p>
+                            <h3>Evidence-backed recommendations</h3>
+                        </div>
+                    </div>
+                    <div id="quality-recommendations" class="stack"></div>
+                </section>
+            </div>
+            <section class="panel">
+                <div class="panel-head">
+                    <div>
+                        <p class="eyebrow">FILE EXPLORER</p>
+                        <h3>Repository surface</h3>
+                    </div><span id="explorer-count" class="muted"></span></div>
+                <div id="file-table" class="file-table"></div>
+            </section>
+        </section>
+
+        <section id="compare" class="tab-panel">
+            <div class="section-title">
+                <div>
+                    <p class="eyebrow">COMPARE</p>
+                    <h2>Compare files and snapshots</h2>
+                </div>
+            </div>
+            <div class="dashboard-grid two">
+                <section class="panel">
+                    <div class="panel-head">
+                        <div>
+                            <p class="eyebrow">FILE COMPARISON</p>
+                            <h3>A vs B</h3>
+                        </div>
+                    </div>
+                    <div class="compare-controls"><select id="compare-a"></select><select id="compare-b"></select></div>
+                    <div id="file-compare-view" class="metric-list"></div>
+                </section>
+                <section class="panel">
+                    <div class="panel-head">
+                        <div>
+                            <p class="eyebrow">SNAPSHOT</p>
+                            <h3>Current state</h3>
+                        </div>
+                    </div>
+                    <div id="snapshot-view" class="snapshot-box"></div><button id="download-snapshot" class="secondary full" type="button">Download snapshot</button></section>
+            </div>
+        </section>
+
+        <section id="insights" class="tab-panel">
+            <div class="section-title">
+                <div>
+                    <p class="eyebrow">AI INSIGHTS</p>
+                    <h2>Evidence-backed engineering guidance</h2>
+                </div>
+            </div>
+            <section class="panel">
+                <div id="insights-full" class="insights large"></div>
+            </section>
+        </section>
+
+        <footer>ACI · Deterministic static analysis · Built for developers who want signal, not noise.</footer>
+    </main>
+    <script src="/app.js"></script>
+</body>
+
+</html>

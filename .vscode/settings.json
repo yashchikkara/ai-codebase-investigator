@@ -1,0 +1,10 @@
+{
+    "chat.tools.terminal.autoApprove": {
+        "pytest": true,
+        ".\\.venv\\Scripts\\python": true,
+        "/^python -c \"import importlib\\.util; print\\('GitPython:', bool\\(importlib\\.util\\.find_spec\\('git'\\)\\)\\); import git; print\\(getattr\\(git, '__version__', 'unknown'\\)\\) if importlib\\.util\\.find_spec\\('git'\\) else None\"$/": {
+            "approve": true,
+            "matchCommandLine": true
+        }
+    }
+}
